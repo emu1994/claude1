@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  name         String   @db.VarChar(100)
+  heightCm     Decimal? @map("height_cm") @db.Decimal(5, 2)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  workouts        Workout[]
+  cardioSessions  CardioSession[]
+  runningSessions RunningSession[]
+  bodyMetrics     BodyMetric[]
+  exercises       Exercise[]
+  refreshTokens   RefreshToken[]
+
+  @@map("users")
+}
+
+model Exercise {
+  id          Int              @id @default(autoincrement()) @db.UnsignedInt
+  name        String           @db.VarChar(100)
+  category    ExerciseCategory
+  muscleGroup String?          @map("muscle_group") @db.VarChar(100)
+  userId      Int?             @map("user_id") @db.UnsignedInt
+  isDeleted   Boolean          @default(false) @map("is_deleted") @db.TinyInt
+
+  user           User?           @relation(fields: [userId], references: [id])
+  workoutSets    WorkoutSet[]
+  cardioSessions CardioSession[]
+
+  @@map("exercises")
+}
+
+model Workout {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId     Int      @map("user_id") @db.UnsignedInt
+  trainedAt  DateTime @map("trained_at") @db.Date
+  memo       String?  @db.Text
+  isDeleted  Boolean  @default(false) @map("is_deleted") @db.TinyInt
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user        User         @relation(fields: [userId], references: [id])
+  workoutSets WorkoutSet[]
+
+  @@map("workouts")
+}
+
+model WorkoutSet {
+  id          Int      @id @default(autoincrement()) @db.UnsignedInt
+  workoutId   Int      @map("workout_id") @db.UnsignedInt
+  exerciseId  Int      @map("exercise_id") @db.UnsignedInt
+  setNumber   Int      @map("set_number") @db.UnsignedTinyInt
+  weightKg    Decimal? @map("weight_kg") @db.Decimal(6, 2)
+  reps        Int?     @db.UnsignedSmallInt
+  durationSec Int?     @map("duration_sec") @db.UnsignedInt
+
+  workout  Workout  @relation(fields: [workoutId], references: [id])
+  exercise Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("workout_sets")
+}
+
+model CardioSession {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId       Int      @map("user_id") @db.UnsignedInt
+  exerciseId   Int      @map("exercise_id") @db.UnsignedInt
+  trainedAt    DateTime @map("trained_at") @db.Date
+  durationMin  Int      @map("duration_min") @db.UnsignedSmallInt
+  distanceKm   Decimal? @map("distance_km") @db.Decimal(6, 3)
+  caloriesKcal Int?     @map("calories_kcal") @db.UnsignedSmallInt
+
+  user     User     @relation(fields: [userId], references: [id])
+  exercise Exercise @relation(fields: [exerciseId], references: [id])
+
+  @@map("cardio_sessions")
+}
+
+model RunningSession {
+  id            Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId        Int      @map("user_id") @db.UnsignedInt
+  trainedAt     DateTime @map("trained_at") @db.Date
+  distanceKm    Decimal  @map("distance_km") @db.Decimal(6, 3)
+  durationSec   Int      @map("duration_sec") @db.UnsignedInt
+  avgPaceSec    Int?     @map("avg_pace_sec") @db.UnsignedInt
+  avgHeartRate  Int?     @map("avg_heart_rate") @db.UnsignedTinyInt
+  elevationM    Int?     @map("elevation_m") @db.SmallInt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("running_sessions")
+}
+
+model BodyMetric {
+  id           Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId       Int      @map("user_id") @db.UnsignedInt
+  measuredAt   DateTime @map("measured_at") @db.Date
+  weightKg     Decimal  @map("weight_kg") @db.Decimal(5, 2)
+  bodyFatPct   Decimal? @map("body_fat_pct") @db.Decimal(4, 2)
+  muscleMassKg Decimal? @map("muscle_mass_kg") @db.Decimal(5, 2)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("body_metrics")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @map("user_id") @db.UnsignedInt
+  token     String   @unique @db.VarChar(512)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("refresh_tokens")
+}
+
+enum ExerciseCategory {
+  weight
+  cardio
+  running
+}
